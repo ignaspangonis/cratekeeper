@@ -2,6 +2,7 @@ import AppKit
 import CratekeeperCore
 import Foundation
 import Observation
+import SwiftUI
 
 enum SidebarItem: String, CaseIterable, Identifiable {
     case deck, duplicates, history, settings
@@ -28,6 +29,39 @@ struct Banner: Identifiable, Equatable {
     let id = UUID()
     let text: String
     let isError: Bool
+}
+
+enum Verdict {
+    case trash, keep, favourite
+
+    var color: Color {
+        switch self {
+        case .trash: .red
+        case .keep: .green
+        case .favourite: .yellow
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .trash: "trash.fill"
+        case .keep: "checkmark"
+        case .favourite: "star.fill"
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .trash: "Trashed"
+        case .keep: "Kept"
+        case .favourite: "Favourite"
+        }
+    }
+}
+
+struct Stamp: Identifiable, Equatable {
+    let id = UUID()
+    let verdict: Verdict
 }
 
 struct Confirmation: Identifiable {
@@ -60,6 +94,7 @@ final class AppModel {
     var tags: [String: TrackTags] = [:]
     var history: [ActionEntry] = []
     var banner: Banner?
+    var stamp: Stamp?
     var confirmation: Confirmation?
     var showLegend = false
     var showFolderSearch = false
@@ -254,6 +289,15 @@ final class AppModel {
         }
     }
 
+    func stamp(_ verdict: Verdict) {
+        let next = Stamp(verdict: verdict)
+        stamp = next
+        Task {
+            try? await Task.sleep(for: .milliseconds(650))
+            if stamp == next { stamp = nil }
+        }
+    }
+
     private func guardWritable() -> LibraryActions? {
         if readOnly {
             show("Read-only mode: turn it off in Settings to change files.", error: true)
@@ -337,6 +381,7 @@ final class AppModel {
             try actions.trash(paths, summary: paths.count == card.files.count ? "Trashed \(name)" + (paths.count > 1 ? " (\(paths.count) copies)" : "") : "Trashed one copy of \(name): \(paths.joined(separator: ", "))")
             let remaining = card.files.filter { !paths.contains($0.path) }
             replaceCard(card.id, with: remaining.isEmpty ? nil : card.replacingFiles(remaining))
+            stamp(.trash)
             show("Moved to Trash: \(name). ⌘Z to undo.")
         }
     }
@@ -346,6 +391,7 @@ final class AppModel {
         perform {
             try actions.keep(card.paths, summary: "Kept \(card.primary.name) for \(LibraryActions.keepMonths) months")
             dropCurrent(card.id)
+            stamp(.keep)
             show("Kept \(card.primary.name) until \(Self.monthYear(months: LibraryActions.keepMonths)).")
         }
     }
@@ -355,6 +401,7 @@ final class AppModel {
         perform {
             _ = try actions.favourite(card)
             dropCurrent(card.id)
+            stamp(.favourite)
             show("Favourite: cloned into \(state?.favouritesFolder() ?? "favourites") and kept forever.")
         }
     }
@@ -401,6 +448,7 @@ final class AppModel {
             try actions.trash([folder.path], summary: "Trashed folder \(folder.path) (\(folder.tracks.count) tracks)", kind: .trashFolder)
             removeFolderFromSnapshot(folder.path)
             dropCurrent(folder.id)
+            stamp(.trash)
             show("Moved \(folder.path) to Trash. ⌘Z to undo.")
         }
     }
@@ -410,6 +458,7 @@ final class AppModel {
         perform {
             try actions.keep(folder.tracks.flatMap(\.paths), summary: "Kept folder \(folder.path) (\(folder.tracks.count) tracks)", kind: .keepFolder)
             dropCurrent(folder.id)
+            stamp(.keep)
             show("Kept \(folder.path) until \(Self.monthYear(months: LibraryActions.keepMonths)).")
         }
     }

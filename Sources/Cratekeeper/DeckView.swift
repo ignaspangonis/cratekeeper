@@ -32,6 +32,8 @@ struct DeckView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .overlay { stampView }
+        .animation(.spring(duration: 0.3, bounce: 0.4), value: model.stamp)
         .onAppear(perform: installMonitors)
         .onDisappear(perform: removeMonitors)
     }
@@ -50,6 +52,32 @@ struct DeckView: View {
             } else {
                 Text("\(model.deck.count) cards left").foregroundStyle(.secondary).monospacedDigit()
             }
+        }
+    }
+
+    @ViewBuilder
+    private var stampView: some View {
+        if let stamp = model.stamp {
+            ZStack {
+                stamp.verdict.color.opacity(0.15)
+                VStack(spacing: 10) {
+                    Image(systemName: stamp.verdict.icon)
+                        .font(.system(size: 56, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 120, height: 120)
+                        .background(stamp.verdict.color, in: Circle())
+                        .shadow(color: stamp.verdict.color.opacity(0.5), radius: 16)
+                    Text(stamp.verdict.label)
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 5)
+                        .background(stamp.verdict.color, in: Capsule())
+                }
+            }
+            .id(stamp.id)
+            .transition(.scale(scale: 0.6).combined(with: .opacity))
+            .allowsHitTesting(false)
         }
     }
 

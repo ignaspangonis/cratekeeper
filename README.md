@@ -2,6 +2,8 @@
 
 Cratekeeper is a Mac app for thinning out a DJ music folder. It shows one track at a time, oldest and biggest first, and you trash, keep or favourite it with one key.
 
+![The Cratekeeper deck showing one track card](assets/deck.png)
+
 - **Deck.** Ranks each track by age and size. Tracks rekordbox has played sink to the bottom. Old folders that rekordbox never played show up as one "whole folder" card.
 - **Duplicates.** Finds exact copies (same bytes) and near duplicates (same artist and title). Same-bytes copies in different folders become APFS clones: every file stays at its path, but the copies share disk space.
 - **History.** Lists every action. Trash, keep, favourite and send can be undone, also after a restart.

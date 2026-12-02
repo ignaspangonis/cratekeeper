@@ -72,6 +72,12 @@ public struct FolderCard: Identifiable, Hashable, Sendable {
     public let tracks: [TrackCard]
     public let topHits: Int
 
+    public init(path: String, tracks: [TrackCard], topHits: Int) {
+        self.path = path
+        self.tracks = tracks
+        self.topHits = topHits
+    }
+
     public var id: String { "folder:" + path }
     public var totalSize: Int64 { tracks.reduce(0) { $0 + $1.totalSize } }
     public var years: ClosedRange<Int>? {

@@ -67,31 +67,16 @@ final class DeckModel {
 
     func requestTrash(_ card: TrackCard) {
         guard library.writable() != nil else { return }
-        if card.files.count == 1, !card.inRekordbox {
+        guard let prompt = TrashPrompt.track(card) else {
             library.trash(card, paths: card.paths)
             return
         }
-        var lines = card.files.map { "• \($0.folder.isEmpty ? "(library root)" : $0.folder)" }
-        if card.inRekordbox { lines.append(rekordboxLine(card)) }
-        library.requestTrash(
-            card,
-            paths: card.paths,
-            title: card.files.count > 1 ? "Move all \(card.files.count) copies to the Trash?" : "Move this rekordbox track to the Trash?",
-            lines: lines
-        )
+        library.requestTrash(card, paths: card.paths, title: prompt.title, lines: prompt.lines)
     }
 
     func requestTrashCopy(_ card: TrackCard, file: AudioFile) {
-        var lines = ["• \(file.path)"]
-        if library.snapshot?.rekordboxTrack(file.path) != nil { lines.append(rekordboxLine(card)) }
-        if card.files.count > 1 { lines.append("The other \(card.files.count - 1) cop\(card.files.count == 2 ? "y stays" : "ies stay").") }
-        library.requestTrash(card, paths: [file.path], title: "Move this copy to the Trash?", lines: lines)
-    }
-
-    private func rekordboxLine(_ card: TrackCard) -> String {
-        card.plays > 0
-            ? "In rekordbox · played \(card.plays)×. rekordbox will list it under Missing Files."
-            : "In rekordbox, never played. rekordbox will list it under Missing Files."
+        let prompt = TrashPrompt.copy(file, of: card, inRekordbox: library.snapshot?.rekordboxTrack(file.path) != nil)
+        library.requestTrash(card, paths: [file.path], title: prompt.title, lines: prompt.lines)
     }
 
     func keep(_ card: TrackCard) {
@@ -134,12 +119,8 @@ final class DeckModel {
 
     func requestTrashFolder(_ folder: FolderCard) {
         guard library.writable() != nil else { return }
-        let played = folder.tracks.filter(\.inRekordbox).count
-        var lines = ["• \(folder.path)", "\(folder.tracks.count) tracks · \(Format.bytes(folder.totalSize))"]
-        if played > 0 { lines.append("\(played) of them are in rekordbox (none played).") }
-        let outside = folder.tracks.flatMap(\.files).filter { !$0.path.hasPrefix(folder.path + "/") }.count
-        if outside > 0 { lines.append(outside == 1 ? "1 copy outside this folder stays where it is." : "\(outside) copies outside this folder stay where they are.") }
-        feedback.confirmation = Confirmation(title: "Move the whole folder to the Trash?", lines: lines, actionLabel: "Move Folder to Trash") { [weak self] in
+        let prompt = TrashPrompt.folder(folder)
+        feedback.confirmation = Confirmation(title: prompt.title, lines: prompt.lines, actionLabel: prompt.actionLabel) { [weak self] in
             self?.trashFolder(folder)
         }
     }

@@ -108,4 +108,29 @@ final class AppFlowTests {
         app.deck.mode = .biggest
         #expect(app.deck.current?.id == "Tracks/2020.mp3")
     }
+
+    @Test func keyCommandsDriveTheDeck() async throws {
+        let app = try await openApp()
+
+        #expect(app.run(.skip))
+        #expect(app.deck.current?.id == "Tracks/2020.mp3")
+        #expect(app.run(.keep))
+        #expect(app.feedback.stamp?.verdict == .keep)
+        #expect(app.run(.cloneToFolder))
+        #expect(app.showFolderSearch)
+        #expect(app.run(.expandFolder) == false)
+    }
+
+    @Test func shortSwipesSnapBackAndLongSwipesAct() async throws {
+        let app = try await openApp()
+        app.deck.swipeOffset = 100
+
+        app.deck.finishSwipe(100)
+        #expect(app.deck.swipeOffset == 0)
+        #expect(app.deck.current?.id == "Tracks/2008.mp3")
+
+        app.deck.finishSwipe(DeckModel.swipeThreshold)
+        #expect(app.deck.current?.id == "Tracks/2020.mp3")
+        #expect(app.library.history.first?.kind == .keep)
+    }
 }

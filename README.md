@@ -69,7 +69,7 @@ swift run Cratekeeper --print-deck ~/Music/Music --archive "_FLAC Archive" --lim
 ## Code layout
 
 - `CratekeeperCore`: the library with no UI. It holds scanning, ranking, duplicates, rekordbox, file actions, undo and `DeckState` (the deck and how each action changes it).
-- `Cratekeeper`: the SwiftUI app. `AppModel` wires one model per feature: `LibraryModel` (open, rescan, trash, undo), `DeckModel`, `DuplicatesModel`, `TagModel`, `SettingsModel`, and `Feedback` (banner, stamp, confirmations). Each view reads only the models it needs.
+- `Cratekeeper`: the SwiftUI app. `AppModel` wires one model per feature: `LibraryModel` (open, rescan, trash, undo), `DeckModel`, `DuplicatesModel`, `TagModel`, `SettingsModel`, and `Feedback` (banner, stamp, confirmations). Each view reads only the models it needs. Deck keys map to a `DeckCommand`, which `AppModel.run` carries out, so tests can drive the deck without a window.
 
 ## Test
 

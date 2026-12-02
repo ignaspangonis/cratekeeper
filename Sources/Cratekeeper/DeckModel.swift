@@ -43,6 +43,28 @@ final class DeckModel {
         library.deck?.skip()
     }
 
+    static let swipeThreshold: CGFloat = 140
+
+    func finishSwipe(_ distance: CGFloat) {
+        swipeOffset = 0
+        guard let item = current else { return }
+        if distance <= -Self.swipeThreshold { requestTrash(item) } else if distance >= Self.swipeThreshold { keep(item) }
+    }
+
+    func requestTrash(_ item: DeckItem) {
+        switch item {
+        case .track(let card): requestTrash(card)
+        case .folder(let folder): requestTrashFolder(folder)
+        }
+    }
+
+    func keep(_ item: DeckItem) {
+        switch item {
+        case .track(let card): keep(card)
+        case .folder(let folder): keepFolder(folder)
+        }
+    }
+
     func requestTrash(_ card: TrackCard) {
         guard library.writable() != nil else { return }
         if card.files.count == 1, !card.inRekordbox {

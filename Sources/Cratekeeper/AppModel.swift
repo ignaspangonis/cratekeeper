@@ -58,6 +58,36 @@ final class AppModel {
         selection != .deck || feedback.confirmation != nil || showFolderSearch || showLegend
     }
 
+    func run(_ command: DeckCommand) -> Bool {
+        if command == .showLegend {
+            showLegend = true
+            return true
+        }
+        guard let item = deck.current else { return false }
+        switch command {
+        case .showLegend: break
+        case .trash: deck.requestTrash(item)
+        case .keep: deck.keep(item)
+        case .skip: deck.skip()
+        case .togglePlay:
+            guard let card = deck.currentTrack, let url = library.url(card.primary.path) else { return false }
+            deck.player.toggle(url)
+        case .seekBack: deck.player.jump(-PreviewPlayer.jumpSeconds)
+        case .seekForward: deck.player.jump(PreviewPlayer.jumpSeconds)
+        case .favourite:
+            guard let card = deck.currentTrack else { return false }
+            deck.favourite(card)
+        case .cloneToFolder:
+            guard deck.currentTrack != nil else { return false }
+            showFolderSearch = true
+        case .expandFolder:
+            guard case .folder(let folder) = item else { return false }
+            deck.expandFolder(folder)
+        case .sendToPinned(let slot): deck.sendToPinned(slot)
+        }
+        return true
+    }
+
     func open(_ url: URL) {
         deck.player.stop()
         guard library.open(url) else { return }

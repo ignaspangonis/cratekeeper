@@ -3,11 +3,14 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(LibraryModel.self) private var library
+    @Environment(Feedback.self) private var feedback
 
     var body: some View {
         @Bindable var model = model
+        @Bindable var feedback = feedback
         Group {
-            if model.root == nil {
+            if library.root == nil {
                 WelcomeView()
             } else {
                 NavigationSplitView {
@@ -18,18 +21,18 @@ struct ContentView: View {
                 } detail: {
                     detail
                         .navigationTitle(model.selection.title)
-                        .navigationSubtitle(model.root?.lastPathComponent ?? "")
+                        .navigationSubtitle(library.root?.lastPathComponent ?? "")
                 }
             }
         }
         .toolbar {
-            if model.readOnly {
+            if library.readOnly {
                 ToolbarItem {
                     Label("Read-only", systemImage: "lock").labelStyle(.titleAndIcon).foregroundStyle(.orange)
                 }
             }
             ToolbarItem {
-                Button { model.reload() } label: { Label("Rescan", systemImage: "arrow.clockwise") }
+                Button { library.reload() } label: { Label("Rescan", systemImage: "arrow.clockwise") }
                     .help("Rescan the library (⌘R)")
             }
             ToolbarItem {
@@ -38,7 +41,7 @@ struct ContentView: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if let banner = model.banner {
+            if let banner = feedback.banner {
                 Text(banner.text)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 9)
@@ -48,10 +51,10 @@ struct ContentView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.easeOut(duration: 0.2), value: model.banner)
+        .animation(.easeOut(duration: 0.2), value: feedback.banner)
         .sheet(isPresented: $model.showLegend) { LegendView() }
         .sheet(isPresented: $model.showFolderSearch) { FolderSearchView() }
-        .sheet(item: $model.confirmation) { ConfirmationSheet(confirmation: $0) }
+        .sheet(item: $feedback.confirmation) { ConfirmationSheet(confirmation: $0) }
         .frame(minWidth: 860, minHeight: 600)
     }
 
@@ -100,6 +103,7 @@ struct ConfirmationSheet: View {
 
 struct WelcomeView: View {
     @Environment(AppModel.self) private var model
+    @Environment(LibraryModel.self) private var library
 
     var body: some View {
         VStack(spacing: 18) {
@@ -109,10 +113,7 @@ struct WelcomeView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 480)
                 .foregroundStyle(.secondary)
-            Toggle("Open read-only (preview, changes nothing)", isOn: Binding(get: { model.readOnly }, set: {
-                model.readOnly = $0
-                UserDefaults.standard.set($0, forKey: Preferences.readOnly)
-            }))
+            Toggle("Open read-only (preview, changes nothing)", isOn: Binding(get: { library.readOnly }, set: { model.setReadOnly($0) }))
             Button("Choose Library Folder…") { model.chooseRoot() }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)

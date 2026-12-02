@@ -13,17 +13,23 @@ struct CratekeeperApp: App {
         Window("Cratekeeper", id: "main") {
             ContentView()
                 .environment(model)
+                .environment(model.feedback)
+                .environment(model.library)
+                .environment(model.tags)
+                .environment(model.deck)
+                .environment(model.duplicates)
+                .environment(model.settings)
         }
         .commands {
             CommandGroup(replacing: .undoRedo) {
-                Button("Undo Last Action") { model.undoLast() }
+                Button("Undo Last Action") { model.library.undoLast() }
                     .keyboardShortcut("z")
-                    .disabled(model.readOnly)
+                    .disabled(model.library.readOnly)
             }
             CommandGroup(after: .newItem) {
                 Button("Open Library…") { model.chooseRoot() }
                     .keyboardShortcut("o")
-                Button("Rescan") { model.reload() }
+                Button("Rescan") { model.library.reload() }
                     .keyboardShortcut("r")
             }
             CommandMenu("Go") {

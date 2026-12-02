@@ -2,13 +2,13 @@ import CratekeeperCore
 import SwiftUI
 
 struct HistoryView: View {
-    @Environment(AppModel.self) private var model
+    @Environment(LibraryModel.self) private var library
 
     var body: some View {
-        if model.history.isEmpty {
+        if library.history.isEmpty {
             ContentUnavailableView("No actions yet", systemImage: "clock", description: Text("Trash, keep, favourite, clone and dedupe actions show up here. Each one can be undone."))
         } else {
-            List(model.history) { entry in
+            List(library.history) { entry in
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: icon(entry.kind)).frame(width: 20).foregroundStyle(.secondary)
                     VStack(alignment: .leading, spacing: 3) {
@@ -20,7 +20,7 @@ struct HistoryView: View {
                     }
                     Spacer()
                     if entry.canUndo {
-                        Button("Undo") { model.undo(entry) }.disabled(model.readOnly)
+                        Button("Undo") { library.undo(entry) }.disabled(library.readOnly)
                     } else if entry.undoneAt != nil {
                         Text("Undone").font(.caption).foregroundStyle(.secondary)
                     } else {

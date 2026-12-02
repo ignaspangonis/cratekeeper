@@ -5,6 +5,12 @@ public struct LibrarySnapshot: Sendable {
     public var cards: [TrackCard]
     public let rekordbox: RekordboxLibrary
 
+    public init(root: URL, cards: [TrackCard], rekordbox: RekordboxLibrary = .empty) {
+        self.root = root
+        self.cards = cards
+        self.rekordbox = rekordbox
+    }
+
     public func rekordboxTrack(_ relativePath: String) -> RekordboxTrack? {
         rekordbox.track(atAbsolutePath: root.appendingPathComponent(relativePath).path)
     }

@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(LibraryModel.self) private var library
+    @Environment(SettingsModel.self) private var settings
     @State private var excludesText = ""
     @State private var pattern = ""
 
@@ -12,17 +14,17 @@ struct SettingsView: View {
             Section("Library") {
                 LabeledContent("Folder") {
                     HStack {
-                        Text(model.root?.path ?? "None").lineLimit(1).truncationMode(.middle)
+                        Text(library.root?.path ?? "None").lineLimit(1).truncationMode(.middle)
                         Button("Change…") { model.chooseRoot() }
                     }
                 }
-                Toggle("Read-only preview", isOn: Binding(get: { model.readOnly }, set: { model.setReadOnly($0) }))
+                Toggle("Read-only preview", isOn: Binding(get: { library.readOnly }, set: { model.setReadOnly($0) }))
                 Text("Read-only never changes your files and keeps app state outside the library.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Favourites") {
                 TextField("Folder pattern", text: $pattern)
-                    .onSubmit { model.setFavouritesPattern(pattern) }
+                    .onSubmit { settings.setFavouritesPattern(pattern) }
                 Text("F clones the track into this folder inside the library. {year} becomes the current year.")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -30,31 +32,31 @@ struct SettingsView: View {
                 ForEach(1...9, id: \.self) { slot in
                     LabeledContent("\(slot)") {
                         HStack {
-                            Text(model.pinned[slot] ?? "—").lineLimit(1).truncationMode(.head).foregroundStyle(model.pinned[slot] == nil ? .secondary : .primary)
+                            Text(settings.pinned[slot] ?? "—").lineLimit(1).truncationMode(.head).foregroundStyle(settings.pinned[slot] == nil ? .secondary : .primary)
                             Spacer()
                             Button("Choose…") {
-                                if let folder = model.pickFolder(message: "Pick a folder inside your library for key \(slot).") {
-                                    model.setPinned(slot, folder)
+                                if let folder = settings.pickFolder(message: "Pick a folder inside your library for key \(slot).") {
+                                    settings.setPinned(slot, folder)
                                 }
                             }
-                            if model.pinned[slot] != nil {
-                                Button("Clear") { model.setPinned(slot, nil) }
+                            if settings.pinned[slot] != nil {
+                                Button("Clear") { settings.setPinned(slot, nil) }
                             }
                         }
                     }
                 }
             }
             Section("Archive folders") {
-                ForEach(model.archives, id: \.self) { folder in
+                ForEach(settings.archives, id: \.self) { folder in
                     HStack {
                         Text(folder)
                         Spacer()
-                        Button("Remove") { model.setArchive(folder, false) }
+                        Button("Remove") { settings.setArchive(folder, false) }
                     }
                 }
                 Button("Add archive folder…") {
-                    if let folder = model.pickFolder(message: "Archive tracks stay out of the deck and never count as duplicates.") {
-                        model.setArchive(folder, true)
+                    if let folder = settings.pickFolder(message: "Archive tracks stay out of the deck and never count as duplicates.") {
+                        settings.setArchive(folder, true)
                     }
                 }
             }
@@ -64,17 +66,17 @@ struct SettingsView: View {
                 HStack {
                     Text("Any file or folder whose name matches is skipped. * matches anything.").font(.caption).foregroundStyle(.secondary)
                     Spacer()
-                    Button("Apply") { model.setExcludes(excludesText.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }) }
+                    Button("Apply") { settings.setExcludes(excludesText.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }) }
                 }
             }
             Section("rekordbox (read-only)") {
-                LabeledContent("Source", value: model.snapshot?.rekordbox.sourceDescription ?? "Loading…")
+                LabeledContent("Source", value: library.snapshot?.rekordbox.sourceDescription ?? "Loading…")
                 LabeledContent("XML fallback") {
                     HStack {
-                        Text(model.rekordboxXML?.lastPathComponent ?? "None")
+                        Text(library.rekordboxXML?.lastPathComponent ?? "None")
                         Button("Choose…") { chooseXML() }
-                        if model.rekordboxXML != nil {
-                            Button("Clear") { model.rekordboxXML = nil; model.reload() }
+                        if library.rekordboxXML != nil {
+                            Button("Clear") { settings.setRekordboxXML(nil) }
                         }
                     }
                 }
@@ -84,8 +86,8 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .onAppear {
-            excludesText = model.excludes.joined(separator: "\n")
-            pattern = model.favouritesPattern
+            excludesText = settings.excludes.joined(separator: "\n")
+            pattern = settings.favouritesPattern
         }
     }
 
@@ -93,8 +95,7 @@ struct SettingsView: View {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.xml]
         if panel.runModal() == .OK, let url = panel.url {
-            model.rekordboxXML = url
-            model.reload()
+            settings.setRekordboxXML(url)
         }
     }
 }

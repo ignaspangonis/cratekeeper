@@ -66,11 +66,21 @@ swift run Cratekeeper --print-deck ~/Music/Music --archive "_FLAC Archive" --lim
 - `--limit <n>`: print the first `n` cards.
 - `--rekordbox-xml <file>`: read rekordbox from an exported XML file instead of `master.db`.
 
+## Code layout
+
+- `CratekeeperCore`: the library with no UI. It holds scanning, ranking, duplicates, rekordbox, file actions, undo and `DeckState` (the deck and how each action changes it).
+- `Cratekeeper`: the SwiftUI app. `AppModel` wires one model per feature: `LibraryModel` (open, rescan, trash, undo), `DeckModel`, `DuplicatesModel`, `TagModel`, `SettingsModel`, and `Feedback` (banner, stamp, confirmations). Each view reads only the models it needs.
+
 ## Test
 
 ```bash
 swift test
 ```
+
+- `CratekeeperCoreTests` covers the core on temp files.
+- `CratekeeperTests` drives the app models against a temp library, with no UI and no real rekordbox.
+
+GitHub Actions runs `swift test` on every push and pull request.
 
 To try the app on real files without risk, make a fixture library. The script clones 260 random tracks from `<music folder>` into `<new folder>` and lays them out with old folders, copies and an archive. It only reads `<music folder>`.
 

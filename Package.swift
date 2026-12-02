@@ -19,6 +19,7 @@ let package = Package(
         ),
         .executableTarget(name: "Cratekeeper", dependencies: ["CratekeeperCore"]),
         .testTarget(name: "CratekeeperCoreTests", dependencies: ["CratekeeperCore"]),
+        .testTarget(name: "CratekeeperTests", dependencies: ["Cratekeeper", "CratekeeperCore"]),
     ],
     swiftLanguageModes: [.v5]
 )

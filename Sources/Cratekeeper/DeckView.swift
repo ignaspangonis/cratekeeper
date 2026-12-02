@@ -4,6 +4,9 @@ import SwiftUI
 
 struct DeckView: View {
     @Environment(AppModel.self) private var model
+    @Environment(DeckModel.self) private var deck
+    @Environment(LibraryModel.self) private var library
+    @Environment(Feedback.self) private var feedback
     @State private var keyMonitor: Any?
     @State private var scrollMonitor: Any?
     @State private var scrollTotal: CGFloat = 0
@@ -11,7 +14,7 @@ struct DeckView: View {
     var body: some View {
         VStack(spacing: 16) {
             header
-            if let item = model.current {
+            if let item = deck.current {
                 Group {
                     switch item {
                     case .track(let card): TrackCardView(card: card)
@@ -19,12 +22,12 @@ struct DeckView: View {
                     }
                 }
                 .id(item.id)
-                .offset(x: model.swipeOffset)
-                .rotationEffect(.degrees(Double(model.swipeOffset) / 40))
+                .offset(x: deck.swipeOffset)
+                .rotationEffect(.degrees(Double(deck.swipeOffset) / 40))
                 .overlay(alignment: .top) { swipeHint }
                 .gesture(dragGesture(item))
-                .animation(.spring(duration: 0.25), value: model.swipeOffset)
-            } else if model.loading == nil {
+                .animation(.spring(duration: 0.25), value: deck.swipeOffset)
+            } else if library.loading == nil {
                 ContentUnavailableView("Deck is empty", systemImage: "checkmark.circle", description: Text("Every track is kept, favourited or gone. Kept tracks come back after \(LibraryActions.keepMonths) months."))
             }
             Spacer(minLength: 0)
@@ -33,31 +36,32 @@ struct DeckView: View {
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay { stampView }
-        .animation(.spring(duration: 0.3, bounce: 0.4), value: model.stamp)
+        .animation(.spring(duration: 0.3, bounce: 0.4), value: feedback.stamp)
+        .onChange(of: deck.current?.id, initial: true) { deck.cardChanged() }
         .onAppear(perform: installMonitors)
         .onDisappear(perform: removeMonitors)
     }
 
     private var header: some View {
         HStack {
-            Picker("Order", selection: Bindable(model).mode) {
+            Picker("Order", selection: Bindable(deck).mode) {
                 ForEach(RankMode.allCases) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented)
             .fixedSize()
             Spacer()
-            if let loading = model.loading {
+            if let loading = library.loading {
                 ProgressView().controlSize(.small)
                 Text(loading).foregroundStyle(.secondary)
             } else {
-                Text("\(model.deck.count) cards left").foregroundStyle(.secondary).monospacedDigit()
+                Text("\(deck.items.count) cards left").foregroundStyle(.secondary).monospacedDigit()
             }
         }
     }
 
     @ViewBuilder
     private var stampView: some View {
-        if let stamp = model.stamp {
+        if let stamp = feedback.stamp {
             ZStack {
                 stamp.verdict.color.opacity(0.15)
                 VStack(spacing: 10) {
@@ -83,9 +87,9 @@ struct DeckView: View {
 
     @ViewBuilder
     private var swipeHint: some View {
-        if model.swipeOffset < -40 {
+        if deck.swipeOffset < -40 {
             Label("Trash", systemImage: "trash").font(.headline).padding(8).background(.red.opacity(0.85), in: Capsule()).foregroundStyle(.white).padding(.top, -14)
-        } else if model.swipeOffset > 40 {
+        } else if deck.swipeOffset > 40 {
             Label("Keep", systemImage: "checkmark").font(.headline).padding(8).background(.green.opacity(0.85), in: Capsule()).foregroundStyle(.white).padding(.top, -14)
         }
     }
@@ -106,27 +110,27 @@ struct DeckView: View {
 
     private func dragGesture(_ item: DeckItem) -> some Gesture {
         DragGesture(minimumDistance: 12)
-            .onChanged { model.swipeOffset = $0.translation.width }
+            .onChanged { deck.swipeOffset = $0.translation.width }
             .onEnded { value in finishSwipe(value.translation.width, item: item) }
     }
 
     private func finishSwipe(_ distance: CGFloat, item: DeckItem) {
         let threshold: CGFloat = 140
-        model.swipeOffset = 0
+        deck.swipeOffset = 0
         if distance <= -threshold { trash(item) } else if distance >= threshold { keep(item) }
     }
 
     private func trash(_ item: DeckItem) {
         switch item {
-        case .track(let card): model.requestTrash(card)
-        case .folder(let folder): model.requestTrashFolder(folder)
+        case .track(let card): deck.requestTrash(card)
+        case .folder(let folder): deck.requestTrashFolder(folder)
         }
     }
 
     private func keep(_ item: DeckItem) {
         switch item {
-        case .track(let card): model.keep(card)
-        case .folder(let folder): model.keepFolder(folder)
+        case .track(let card): deck.keep(card)
+        case .folder(let folder): deck.keepFolder(folder)
         }
     }
 
@@ -146,16 +150,15 @@ struct DeckView: View {
     }
 
     private var blocked: Bool {
-        model.selection != .deck || model.confirmation != nil || model.showFolderSearch || model.showLegend
-            || NSApp.keyWindow?.firstResponder is NSText || NSApp.keyWindow?.attachedSheet != nil
+        model.blocksDeckKeys || NSApp.keyWindow?.firstResponder is NSText || NSApp.keyWindow?.attachedSheet != nil
     }
 
     private func handleScroll(_ event: NSEvent) -> Bool {
-        guard !blocked, event.hasPreciseScrollingDeltas, let item = model.current else { return false }
+        guard !blocked, event.hasPreciseScrollingDeltas, let item = deck.current else { return false }
         if event.phase == .began { scrollTotal = 0 }
         guard abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) || scrollTotal != 0 else { return false }
         scrollTotal += event.scrollingDeltaX
-        model.swipeOffset = scrollTotal
+        deck.swipeOffset = scrollTotal
         if event.phase == .ended || event.phase == .cancelled {
             let distance = scrollTotal
             scrollTotal = 0
@@ -170,27 +173,27 @@ struct DeckView: View {
         guard modifiers.isEmpty else { return false }
         let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
         if key == "?" { model.showLegend = true; return true }
-        guard let item = model.current else { return false }
+        guard let item = deck.current else { return false }
         switch (event.keyCode, key) {
         case (_, "d"): trash(item)
         case (_, "k"): keep(item)
-        case (_, "s"), (125, _): model.skip()
+        case (_, "s"), (125, _): deck.skip()
         case (_, " "):
-            guard let card = model.currentTrack, let url = model.url(card.primary.path) else { return false }
-            model.player.toggle(url)
-        case (123, _): model.player.jump(-PreviewPlayer.jumpSeconds)
-        case (124, _): model.player.jump(PreviewPlayer.jumpSeconds)
+            guard let card = deck.currentTrack, let url = library.url(card.primary.path) else { return false }
+            deck.player.toggle(url)
+        case (123, _): deck.player.jump(-PreviewPlayer.jumpSeconds)
+        case (124, _): deck.player.jump(PreviewPlayer.jumpSeconds)
         case (_, "f"):
-            guard let card = model.currentTrack else { return false }
-            model.favourite(card)
+            guard let card = deck.currentTrack else { return false }
+            deck.favourite(card)
         case (_, "/"):
-            guard model.currentTrack != nil else { return false }
+            guard deck.currentTrack != nil else { return false }
             model.showFolderSearch = true
         case (_, "t"), (36, _):
             guard case .folder(let folder) = item else { return false }
-            model.expandFolder(folder)
+            deck.expandFolder(folder)
         case (_, let digit) where digit.count == 1 && ("1"..."9").contains(digit):
-            model.sendToPinned(Int(digit)!)
+            deck.sendToPinned(Int(digit)!)
         default:
             return false
         }
@@ -200,20 +203,23 @@ struct DeckView: View {
 
 struct TrackCardView: View {
     @Environment(AppModel.self) private var model
+    @Environment(DeckModel.self) private var deck
+    @Environment(LibraryModel.self) private var library
+    @Environment(TagModel.self) private var tags
     let card: TrackCard
 
     var body: some View {
-        let tags = model.tags[card.primary.path]
+        let cardTags = tags.tags[card.primary.path]
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(tags.map { $0.title.isEmpty ? card.primary.name : $0.title } ?? card.primary.name)
+                    Text(cardTags.map { $0.title.isEmpty ? card.primary.name : $0.title } ?? card.primary.name)
                         .font(.title2.weight(.semibold))
                         .lineLimit(2)
-                    Text(tags.map { $0.artist.isEmpty ? "Unknown artist" : $0.artist } ?? " ")
+                    Text(cardTags.map { $0.artist.isEmpty ? "Unknown artist" : $0.artist } ?? " ")
                         .font(.title3)
                         .foregroundStyle(.secondary)
-                    if tags?.fromFilename == true {
+                    if cardTags?.fromFilename == true {
                         Text("No tags; read from the filename").font(.caption).foregroundStyle(.tertiary)
                     }
                 }
@@ -226,11 +232,11 @@ struct TrackCardView: View {
                     Fact("Created", Format.date(card.oldest))
                 }
                 GridRow {
-                    Fact("Format", [card.primary.fileExtension.uppercased(), tags.flatMap { Format.kbps(size: card.primary.size, duration: $0.duration) }].compactMap { $0 }.joined(separator: " · "))
+                    Fact("Format", [card.primary.fileExtension.uppercased(), cardTags.flatMap { Format.kbps(size: card.primary.size, duration: $0.duration) }].compactMap { $0 }.joined(separator: " · "))
                     Fact("Copies", "\(card.files.count)")
                 }
                 GridRow {
-                    Fact("Length", tags.map { Duration.seconds($0.duration).formatted(.time(pattern: .minuteSecond)) } ?? "…")
+                    Fact("Length", cardTags.map { Duration.seconds($0.duration).formatted(.time(pattern: .minuteSecond)) } ?? "…")
                     Fact("rekordbox", card.plays > 0 ? "played \(card.plays)×" : card.inRekordbox ? "imported, never played" : "not imported")
                 }
             }
@@ -239,7 +245,7 @@ struct TrackCardView: View {
                     .font(.caption).foregroundStyle(.secondary)
                 FlowLayout(spacing: 6) {
                     ForEach(card.files, id: \.path) { file in
-                        Button { model.requestTrashCopy(card, file: file) } label: {
+                        Button { deck.requestTrashCopy(card, file: file) } label: {
                             Label(file.folder.isEmpty ? "(library root)" : file.folder, systemImage: "folder")
                                 .lineLimit(1)
                         }
@@ -251,14 +257,14 @@ struct TrackCardView: View {
             PlayerBar(card: card)
             HStack {
                 Group {
-                    Button(role: .destructive) { model.requestTrash(card) } label: { Label("Trash", systemImage: "trash") }
-                    Button { model.keep(card) } label: { Label("Keep 24 months", systemImage: "checkmark") }
-                    Button { model.favourite(card) } label: { Label("Favourite", systemImage: "star") }
+                    Button(role: .destructive) { deck.requestTrash(card) } label: { Label("Trash", systemImage: "trash") }
+                    Button { deck.keep(card) } label: { Label("Keep 24 months", systemImage: "checkmark") }
+                    Button { deck.favourite(card) } label: { Label("Favourite", systemImage: "star") }
                     Button { model.showFolderSearch = true } label: { Label("Clone to folder…", systemImage: "plus.square.on.square") }
                 }
-                .disabled(model.readOnly)
+                .disabled(library.readOnly)
                 Spacer()
-                Button { model.skip() } label: { Label("Skip", systemImage: "forward") }
+                Button { deck.skip() } label: { Label("Skip", systemImage: "forward") }
             }
             .controlSize(.large)
         }
@@ -285,15 +291,16 @@ struct RekordboxBadge: View {
 }
 
 struct PlayerBar: View {
-    @Environment(AppModel.self) private var model
+    @Environment(DeckModel.self) private var deck
+    @Environment(LibraryModel.self) private var library
     let card: TrackCard
 
     var body: some View {
-        let player = model.player
-        let active = player.url == model.url(card.primary.path)
+        let player = deck.player
+        let active = player.url == library.url(card.primary.path)
         HStack(spacing: 10) {
             Button {
-                if let url = model.url(card.primary.path) { player.toggle(url) }
+                if let url = library.url(card.primary.path) { player.toggle(url) }
             } label: {
                 Image(systemName: active && player.isPlaying ? "pause.fill" : "play.fill").frame(width: 18)
             }
@@ -311,7 +318,8 @@ struct PlayerBar: View {
 }
 
 struct FolderCardView: View {
-    @Environment(AppModel.self) private var model
+    @Environment(DeckModel.self) private var deck
+    @Environment(LibraryModel.self) private var library
     let folder: FolderCard
 
     var body: some View {
@@ -334,13 +342,13 @@ struct FolderCardView: View {
             }
             .frame(maxHeight: 260)
             HStack {
-                Button(role: .destructive) { model.requestTrashFolder(folder) } label: { Label("Trash folder", systemImage: "trash") }
-                    .disabled(model.readOnly)
-                Button { model.keepFolder(folder) } label: { Label("Keep folder", systemImage: "checkmark") }
-                    .disabled(model.readOnly)
-                Button { model.expandFolder(folder) } label: { Label("Go track by track", systemImage: "list.bullet") }
+                Button(role: .destructive) { deck.requestTrashFolder(folder) } label: { Label("Trash folder", systemImage: "trash") }
+                    .disabled(library.readOnly)
+                Button { deck.keepFolder(folder) } label: { Label("Keep folder", systemImage: "checkmark") }
+                    .disabled(library.readOnly)
+                Button { deck.expandFolder(folder) } label: { Label("Go track by track", systemImage: "list.bullet") }
                 Spacer()
-                Button { model.skip() } label: { Label("Skip", systemImage: "forward") }
+                Button { deck.skip() } label: { Label("Skip", systemImage: "forward") }
             }
             .controlSize(.large)
         }

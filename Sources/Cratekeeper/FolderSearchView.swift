@@ -2,7 +2,8 @@ import CratekeeperCore
 import SwiftUI
 
 struct FolderSearchView: View {
-    @Environment(AppModel.self) private var model
+    @Environment(DeckModel.self) private var deck
+    @Environment(SettingsModel.self) private var settings
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var folders: [String] = []
@@ -11,7 +12,7 @@ struct FolderSearchView: View {
     var body: some View {
         let matches = FuzzyMatch.rank(folders, query: query).prefix(40).map { $0 }
         VStack(alignment: .leading, spacing: 10) {
-            Text(model.currentTrack.map { "Clone \($0.primary.name) into…" } ?? "Clone into…").font(.headline).lineLimit(1)
+            Text(deck.currentTrack.map { "Clone \($0.primary.name) into…" } ?? "Clone into…").font(.headline).lineLimit(1)
             TextField("Search folders", text: $query)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { pick(matches) }
@@ -36,12 +37,12 @@ struct FolderSearchView: View {
         }
         .padding(18)
         .frame(width: 520)
-        .onAppear { folders = model.allFolders }
+        .onAppear { folders = settings.allFolders }
     }
 
     private func pick(_ matches: [String]) {
-        guard matches.indices.contains(selected), let card = model.currentTrack else { return }
-        model.send(card, to: matches[selected])
+        guard matches.indices.contains(selected), let card = deck.currentTrack else { return }
+        deck.send(card, to: matches[selected])
         dismiss()
     }
 }

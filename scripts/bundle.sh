@@ -13,6 +13,7 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Frameworks" "$app/Contents/Resources"
 cp "$bin/Cratekeeper" "$app/Contents/MacOS/Cratekeeper"
 cp -R "$bin/SQLCipher.framework" "$app/Contents/Frameworks/"
+cp assets/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 install_name_tool -add_rpath "@executable_path/../Frameworks" "$app/Contents/MacOS/Cratekeeper" 2>/dev/null || true
 
 cat > "$app/Contents/Info.plist" <<PLIST
@@ -23,6 +24,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
     <key>CFBundleName</key><string>Cratekeeper</string>
     <key>CFBundleDisplayName</key><string>Cratekeeper</string>
     <key>CFBundleIdentifier</key><string>io.github.cratekeeper</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleExecutable</key><string>Cratekeeper</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$version</string>

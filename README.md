@@ -1,3 +1,5 @@
+<img src="assets/logo.png" alt="Cratekeeper logo" width="128">
+
 # Cratekeeper
 
 Cratekeeper is a Mac app for thinning out a DJ music folder. It shows one track at a time, oldest and biggest first, and you trash, keep or favourite it with one key.

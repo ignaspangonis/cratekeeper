@@ -37,10 +37,10 @@ scripts/bundle.sh
 
 Set `VERSION` to change the app version (default `0.1.0`).
 
-Open a library read-only:
+Open read-only:
 
 ```bash
-open build/Cratekeeper.app --args --read-only --root ~/Music/Music
+open build/Cratekeeper.app --args --read-only
 ```
 
 ## Keys
@@ -84,10 +84,13 @@ swift test
 
 GitHub Actions runs `swift test` on every push and pull request.
 
+Cratekeeper always opens `~/Music/Music`. For development, `--root <folder>` opens another folder instead and keeps its settings apart from the real app.
+
 To try the app on real files without risk, make a fixture library. The script clones 260 random tracks from `<music folder>` into `<new folder>` and lays them out with old folders, copies and an archive. It only reads `<music folder>`.
 
 ```bash
 scripts/make-fixture.sh "<music folder>" "<new folder>"
+open build/Cratekeeper.app --args --root "<new folder>"
 ```
 
 ## License

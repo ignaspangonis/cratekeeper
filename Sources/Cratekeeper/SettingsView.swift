@@ -13,10 +13,7 @@ struct SettingsView: View {
         Form {
             Section("Library") {
                 LabeledContent("Folder") {
-                    HStack {
-                        Text(library.root?.path ?? "None").lineLimit(1).truncationMode(.middle)
-                        Button("Change…") { model.chooseRoot() }
-                    }
+                    Text(library.root?.path ?? AppModel.musicFolder.path).lineLimit(1).truncationMode(.middle)
                 }
                 Toggle("Read-only preview", isOn: Binding(get: { library.readOnly }, set: { model.setReadOnly($0) }))
                 Text("Read-only never changes your files and keeps app state outside the library.")

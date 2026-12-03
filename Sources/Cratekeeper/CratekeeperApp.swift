@@ -27,8 +27,6 @@ struct CratekeeperApp: App {
                     .disabled(model.library.readOnly)
             }
             CommandGroup(after: .newItem) {
-                Button("Open Library…") { model.chooseRoot() }
-                    .keyboardShortcut("o")
                 Button("Rescan") { model.library.reload() }
                     .keyboardShortcut("r")
             }

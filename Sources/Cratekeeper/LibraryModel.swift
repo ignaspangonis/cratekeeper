@@ -3,7 +3,6 @@ import Foundation
 import Observation
 
 enum Preferences {
-    static let lastRoot = "lastRoot"
     static let readOnly = "readOnly"
     static let rekordboxXML = "rekordboxXML"
     static let masterDB = "rekordboxMasterDB"
@@ -41,11 +40,6 @@ final class LibraryModel {
         defaults.string(forKey: Preferences.masterDB).map(URL.init(fileURLWithPath:)) ?? RekordboxReader.defaultMasterDB
     }
 
-    var lastRoot: URL? {
-        guard let path = defaults.string(forKey: Preferences.lastRoot), FileManager.default.fileExists(atPath: path) else { return nil }
-        return URL(fileURLWithPath: path)
-    }
-
     func url(_ relativePath: String) -> URL? { root?.appendingPathComponent(relativePath) }
 
     func open(_ url: URL) -> Bool {
@@ -56,7 +50,6 @@ final class LibraryModel {
             state = store
             actions = LibraryActions(root: url, state: store)
             deck = nil
-            defaults.set(url.path, forKey: Preferences.lastRoot)
             reload()
             return true
         } catch {

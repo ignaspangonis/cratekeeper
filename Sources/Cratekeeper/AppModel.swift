@@ -38,7 +38,11 @@ final class AppModel {
     let duplicates: DuplicatesModel
     let settings: SettingsModel
 
-    init(defaults: UserDefaults = .standard, arguments: [String] = ProcessInfo.processInfo.arguments) {
+    static let musicFolder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music/Music", isDirectory: true)
+
+    init(defaults: UserDefaults = .standard, arguments: [String] = ProcessInfo.processInfo.arguments, musicFolder: URL? = AppModel.musicFolder) {
+        // A --root run points at a fixture; its settings must never reach the real app.
+        let defaults = arguments.contains("--root") ? UserDefaults(suiteName: "io.github.cratekeeper.dev") ?? defaults : defaults
         feedback = Feedback()
         library = LibraryModel(feedback: feedback, defaults: defaults)
         tags = TagModel(library: library)
@@ -49,8 +53,8 @@ final class AppModel {
         if arguments.contains("--read-only") { library.readOnly = true }
         if let index = arguments.firstIndex(of: "--root"), index + 1 < arguments.count {
             open(URL(fileURLWithPath: (arguments[index + 1] as NSString).expandingTildeInPath))
-        } else if let last = library.lastRoot {
-            open(last)
+        } else if let musicFolder {
+            open(musicFolder)
         }
     }
 
@@ -93,15 +97,6 @@ final class AppModel {
         guard library.open(url) else { return }
         tags.reset()
         settings.refresh()
-    }
-
-    func chooseRoot() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.prompt = "Use as library"
-        panel.message = "Pick the folder that holds your music."
-        if panel.runModal() == .OK, let url = panel.url { open(url) }
     }
 
     func setReadOnly(_ value: Bool) {

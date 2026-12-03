@@ -34,7 +34,7 @@ final class AppFlowTests {
     }
 
     private func openApp() async throws -> AppModel {
-        let app = AppModel(defaults: defaults, arguments: [])
+        let app = AppModel(defaults: defaults, arguments: [], musicFolder: nil)
         app.open(root)
         await app.library.loadTask?.value
         #expect(app.library.loading == nil)

@@ -109,12 +109,12 @@ struct WelcomeView: View {
         VStack(spacing: 18) {
             Image(systemName: "shippingbox").font(.system(size: 54)).foregroundStyle(.secondary)
             Text("Cratekeeper").font(.largeTitle.weight(.semibold))
-            Text("Pick the folder that holds your music. Cratekeeper ranks old, big tracks first so you can trash, keep or favourite them one at a time. Nothing is deleted: trashed files go to the macOS Trash and every action can be undone.")
+            Text("Cratekeeper could not open \(AppModel.musicFolder.path). Check that the folder exists, then try again. Cratekeeper ranks old, big tracks first so you can trash, keep or favourite them one at a time. Nothing is deleted: trashed files go to the macOS Trash and every action can be undone.")
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 480)
                 .foregroundStyle(.secondary)
             Toggle("Open read-only (preview, changes nothing)", isOn: Binding(get: { library.readOnly }, set: { model.setReadOnly($0) }))
-            Button("Choose Library Folder…") { model.chooseRoot() }
+            Button("Try Again") { model.open(AppModel.musicFolder) }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
         }
